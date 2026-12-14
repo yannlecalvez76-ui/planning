@@ -1375,6 +1375,8 @@ if(localStorage.getItem('theme') === 'light'){
 
 document.getElementById('savePhoneBtn').addEventListener('click', downloadPhoneCopy);
 
+const NO_IMPORT_LABEL = 'Aucun import — touche ↑ MàJ';
+
 (async function init(){
   try {
     await requestPersistentStorage();
@@ -1397,9 +1399,8 @@ document.getElementById('savePhoneBtn').addEventListener('click', downloadPhoneC
     } else if (label0.startsWith('Copie téléphone')) {
       document.getElementById('badge').style.display = 'inline';
     } else if (typeof BAKE_META !== 'undefined' && BAKE_META && BAKE_META.when) {
-      /* Données gravées dans la page = survivant à Brave */
-      document.getElementById('fileLabel').textContent =
-        'Planning du site • ' + BAKE_META.source + ' • ' + BAKE_META.when;
+      /* Aucun import : texte neutre (les données d'origine de la page ne sont pas un import) */
+      document.getElementById('fileLabel').textContent = NO_IMPORT_LABEL;
       document.getElementById('badge').style.display = 'inline';
       document.title = 'Tableau de Service';
     } else {
@@ -1408,8 +1409,7 @@ document.getElementById('savePhoneBtn').addEventListener('click', downloadPhoneC
   } catch (e) {
     console.warn('Chargement import sauvegardé impossible', e);
     if (typeof BAKE_META !== 'undefined' && BAKE_META && BAKE_META.when) {
-      document.getElementById('fileLabel').textContent =
-        'Planning du site • ' + BAKE_META.when;
+      document.getElementById('fileLabel').textContent = NO_IMPORT_LABEL;
       document.getElementById('badge').style.display = 'inline';
     } else {
       markEmbeddedData();
