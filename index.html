@@ -445,7 +445,6 @@ function showPostImportWall(filename) {
     '3. Tape le fichier → <b>Ouvrir avec Brave</b>.<br>' +
     '4. <b>Interdit</b> : rouvrir github.io, ou ouvrir le .html dans Drive (ça affiche le code).' +
     '</p>' +
-    '<p id="importStatus" class="import-status err">Le site ne garde rien. Seul ce fichier compte.</p>' +
     '<button type="button" class="import-close" id="wallClose">OK, j’ouvre Téléchargements</button>';
   const btn = document.getElementById('wallClose');
   if (btn) btn.onclick = function () { ov.classList.remove('show'); };
