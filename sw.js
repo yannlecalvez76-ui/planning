@@ -1,5 +1,5 @@
 /* Service worker — coque hors-ligne ; HTML toujours d'abord depuis le réseau */
-const CACHE = 'planning2026-v16';
+const CACHE = 'planning2026-v17';
 const SHELL = [
   './',
   './index.html'
