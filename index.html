@@ -339,7 +339,7 @@ body{font-family:'Space Grotesk',sans-serif;color:var(--text);display:flex;flex-
 <header class="hdr">
   <div class="hdr-logo">📅</div>
   <div>
-    <div class="hdr-title">Tableau de Service <span class="badge" id="badge">MÀJ</span></div>
+    <div class="hdr-title">Tableau de Service <span class="badge" id="badge">MÀJ</span> <span class="badge" id="verBadge" style="display:inline;background:#2b2b3a;color:#cfd2ff">v20</span></div>
     <div class="hdr-sub" id="fileLabel">Planning 2026</div>
   </div>
   <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Changer le thème">🌙</button>
@@ -423,7 +423,20 @@ let SCHEDULE = SCHEDULE_DATA;
 let person = null, monthIdx = 0;
 
 // ── Persistance import (localStorage + IndexedDB + Cache API) ──
+const APP_VERSION = 'v20', APP_VNUM = 20;
 const IMPORT_KEY = 'planning2026_import';
+/* Années couvertes par un planning importé : clés « JANVIER » = 2026, « JANVIER 2027 » = 2027 */
+function yearsOf(schedule) {
+  const ys = new Set();
+  try {
+    for (const n in schedule) for (const k in schedule[n]) { const m = /(\d{4})$/.exec(k); ys.add(m ? m[1] : '2026'); }
+  } catch (_) {}
+  return [...ys].sort();
+}
+function yearsText(schedule) {
+  const ys = yearsOf(schedule);
+  return ys.length ? ys.join('+') : '';
+}
 /* Site GitHub = station de MàJ seulement. Le planning durable = fichier HTML local. */
 function isHostedSite() {
   const p = location.protocol;
@@ -503,7 +516,7 @@ async function requestPersistentStorage() {
 
 let LAST_SAVE_OK = true;
 async function saveImport(schedule, filename) {
-  const payload = { schedule, filename, timestamp: Date.now() };
+  const payload = { schedule, filename, timestamp: Date.now(), v: APP_VNUM };
   let lsOk = false, idbOk = false, cacheOk = false;
   /* 1) localStorage : synchrone, donc écrit avant toute fermeture de l'appli */
   try {
@@ -586,9 +599,10 @@ function applySavedImport(saved) {
   SCHEDULE = saved.schedule;
   const label = saved.filename || 'import';
   const when = formatImportWhen(saved.timestamp);
-  document.getElementById('fileLabel').textContent = when
+  const yt = yearsText(saved.schedule);
+  document.getElementById('fileLabel').textContent = (when
     ? `Mis à jour • ${label} • ${when}`
-    : `Mis à jour • ${label}`;
+    : `Mis à jour • ${label}`) + (yt ? ' • ' + yt : '');
   document.getElementById('badge').style.display = 'inline';
   return true;
 }
@@ -627,7 +641,7 @@ async function downloadPhoneCopy() {
     const when = formatImportWhen(ts);
     const rawLabel = (document.getElementById('fileLabel').textContent || 'import');
     const fnameHint = rawLabel.replace(/^Mis à jour • /, '').split(' • ')[0] || 'import';
-    const payload = { schedule: SCHEDULE, filename: fnameHint, timestamp: ts };
+    const payload = { schedule: SCHEDULE, filename: fnameHint, timestamp: ts, v: APP_VNUM };
     const payloadJs = JSON.stringify(payload).replace(/</g, '\\u003c');
     let html = null;
     try {
@@ -1244,10 +1258,11 @@ function handleFile(file) {
       } catch (saveErr) {
         console.warn('Sauvegarde locale impossible', saveErr);
       }
-      st.textContent = `✅ ${count} personnes — enregistrement du fichier HTML…`;
+      st.textContent = `✅ ${count} personnes • années lues : ${yearsText(newS)} — enregistrement du fichier HTML…`;
+      if (!yearsOf(newS).includes('2027')) { st.textContent += ' ⚠️ Ce fichier Excel ne contient pas de feuille 2027 : choisis une version plus récente.'; st.className = 'import-status err'; }
       {
         const when = formatImportWhen(Date.now());
-        document.getElementById('fileLabel').textContent = `Mis à jour • ${file.name} • ${when}`;
+        document.getElementById('fileLabel').textContent = `Mis à jour • ${file.name} • ${when} • ${yearsText(newS)}`;
       }
       document.getElementById('badge').style.display = 'inline';
       buildGrid();
@@ -1396,6 +1411,14 @@ const NO_IMPORT_LABEL = 'Aucun import — touche ↑ MàJ';
     const label0 = (document.getElementById('fileLabel').textContent || '').trim();
     if (saved && applySavedImport(saved)) {
       /* import local / copie HTML prioritaire */
+      if (!(saved.v >= APP_VNUM) && !yearsOf(saved.schedule).includes('2027')) {
+        /* import fait avec une ancienne version de l'appli : on garde les données mais on demande de refaire ↑ MàJ */
+        document.getElementById('fileLabel').textContent = 'Ancien import (' + (yearsText(saved.schedule) || '?') + ') — refais ↑ MàJ';
+        showOverlay();
+        const st0 = document.getElementById('importStatus');
+        st0.textContent = 'Cet import date d’une ancienne version (années : ' + (yearsText(saved.schedule) || '?') + '). Choisis ton fichier Excel pour lire aussi 2027.';
+        st0.className = 'import-status err';
+      }
     } else if (label0.startsWith('Copie téléphone')) {
       document.getElementById('badge').style.display = 'inline';
     } else if (typeof BAKE_META !== 'undefined' && BAKE_META && BAKE_META.when) {

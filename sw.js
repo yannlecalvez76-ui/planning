@@ -1,5 +1,5 @@
 /* Service worker — coque hors-ligne ; HTML toujours d'abord depuis le réseau */
-const CACHE = 'planning2026-v19';
+const CACHE = 'planning2026-v20';
 const SHELL = [
   './',
   './index.html'
@@ -24,13 +24,15 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.pathname.includes('__import_local__')) return;
+  /* Téléchargement du fichier : jamais intercepté (ni cache SW, ni vieille copie) */
+  if (/\/(Planning-[^/]*\.html|telecharger\.html)$/.test(url.pathname)) return;
   const isPage = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/') || url.pathname.endsWith('/planning');
 
   event.respondWith((async () => {
     // Pages HTML : réseau d'abord, sinon cache (évite une vieille coque)
     if (isPage) {
       try {
-        const res = await fetch(req);
+        const res = await fetch(req.mode === 'navigate' ? url.href : req, { cache: 'no-store' });
         if (url.origin === self.location.origin && res.ok) {
           const cache = await caches.open(CACHE);
           cache.put(req, res.clone());
